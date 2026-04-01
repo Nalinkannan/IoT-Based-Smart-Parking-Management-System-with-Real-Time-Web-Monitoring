@@ -37,7 +37,7 @@ run `ngrok http 5000` in a second terminal and use the link it gives you.
 ## Project structure
 
 ```
-├── arduino/        → main Arduino sketch
+├── arduino.ino        → main Arduino sketch
 ├── server.py       → Flask backend, reads serial data
 └── dashboard.html  → live web dashboard (served by Flask)
 ```
