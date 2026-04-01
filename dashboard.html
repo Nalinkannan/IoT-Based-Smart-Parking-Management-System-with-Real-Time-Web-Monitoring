@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Smart Parking Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #050a0f;
+    --surface:   #0b1520;
+    --border:    #1a2e44;
+    --green:     #00ff88;
+    --green-dim: #00ff8833;
+    --red:       #ff3355;
+    --red-dim:   #ff335530;
+    --yellow:    #ffcc00;
+    --yellow-dim:#ffcc0025;
+    --cyan:      #00c8ff;
+    --cyan-dim:  #00c8ff20;
+    --text:      #c8ddf0;
+    --muted:     #4a6a88;
+    --mono:      'Share Tech Mono', monospace;
+    --sans:      'Rajdhani', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid lines background */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px;
+    opacity: 0.4;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap {
+    position: relative; z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 20px 60px;
+  }
+
+  /* ── Header ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 40px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo-area h1 {
+    font-family: var(--mono);
+    font-size: 1.3rem;
+    color: var(--cyan);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+  .logo-area p {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    margin-top: 3px;
+  }
+
+  .conn-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    padding: 6px 14px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    transition: all 0.3s;
+  }
+  .conn-badge.online  { color: var(--green); border-color: var(--green); background: var(--green-dim); }
+  .conn-badge.offline { color: var(--red);   border-color: var(--red);   background: var(--red-dim); }
+  .conn-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .conn-badge.online .conn-dot { animation: pulse-dot 1.5s infinite; }
+  @keyframes pulse-dot {
+    0%,100% { opacity: 1; }
+    50%      { opacity: 0.3; }
+  }
+
+  /* ── Big counter row ── */
+  .hero-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 24px;
+  }
+
+  .hero-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 32px 28px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .hero-card.available::after { background: var(--green); }
+  .hero-card.occupied::after  { background: var(--cyan); }
+
+  .hero-label {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .hero-number {
+    font-family: var(--mono);
+    font-size: 5.5rem;
+    line-height: 1;
+    font-weight: 400;
+    transition: color 0.4s, transform 0.15s;
+  }
+  .hero-card.available .hero-number { color: var(--green); }
+  .hero-card.occupied  .hero-number { color: var(--cyan); }
+
+  .hero-number.bump { transform: scale(1.12); }
+  .hero-sub {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-top: 8px;
+    letter-spacing: 0.05em;
+  }
+
+  /* ── Status banner ── */
+  .status-banner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 22px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    margin-bottom: 24px;
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    transition: background 0.4s, border-color 0.4s, color 0.4s;
+  }
+  .status-banner.OPEN    { background: var(--green-dim);  border-color: var(--green);  color: var(--green); }
+  .status-banner.FULL    { background: var(--red-dim);    border-color: var(--red);    color: var(--red); }
+  .status-banner.OFFLINE { background: var(--yellow-dim); border-color: var(--yellow); color: var(--yellow); }
+
+  .status-icon { font-size: 1.4rem; }
+  .status-text { flex: 1; }
+  .status-event { color: var(--muted); font-size: 0.72rem; }
+
+  /* ── Slot grid ── */
+  .section-title {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  .slot-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .slot {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px 12px;
+    text-align: center;
+    transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    position: relative;
+    overflow: hidden;
+  }
+  .slot.free     { border-color: var(--green);  background: var(--green-dim); }
+  .slot.occupied { border-color: var(--border); background: var(--surface); }
+
+  .slot-icon {
+    font-size: 1.8rem;
+    display: block;
+    margin-bottom: 8px;
+    transition: transform 0.35s;
+  }
+  .slot.occupied .slot-icon { transform: scale(1.15); }
+
+  .slot-num {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+  }
+  .slot.free .slot-num { color: var(--green); }
+
+  .slot-label {
+    font-size: 0.72rem;
+    margin-top: 4px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+  }
+  .slot.free     .slot-label { color: var(--green); }
+  .slot.occupied .slot-label { color: var(--muted); }
+
+  /* ── Progress bar ── */
+  .progress-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 22px;
+    margin-bottom: 24px;
+  }
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .progress-pct {
+    font-family: var(--mono);
+    font-size: 1.3rem;
+    color: var(--cyan);
+  }
+  .progress-track {
+    height: 8px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--cyan), var(--green));
+    transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .progress-fill.danger { background: linear-gradient(90deg, var(--red), var(--yellow)); }
+
+  /* ── Log ── */
+  .log-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .log-header {
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .log-header::before {
+    content: '●';
+    color: var(--red);
+    animation: blink 1.2s infinite;
+  }
+  @keyframes blink { 0%,49% { opacity: 1; } 50%,100% { opacity: 0; } }
+
+  .log-list {
+    max-height: 220px;
+    overflow-y: auto;
+    padding: 8px 0;
+  }
+  .log-list::-webkit-scrollbar { width: 4px; }
+  .log-list::-webkit-scrollbar-track { background: transparent; }
+  .log-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .log-item {
+    display: flex;
+    gap: 14px;
+    padding: 7px 18px;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    line-height: 1.5;
+    border-bottom: 1px solid transparent;
+    animation: fadein 0.3s ease;
+  }
+  @keyframes fadein { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; } }
+
+  .log-time { color: var(--muted); flex-shrink: 0; }
+  .log-msg  { color: var(--text); }
+
+  /* ── Responsive ── */
+  @media (max-width: 600px) {
+    .hero-row    { grid-template-columns: 1fr; }
+    .slot-grid   { grid-template-columns: repeat(2, 1fr); }
+    .hero-number { font-size: 4rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Header -->
+  <header>
+    <div class="logo-area">
+      <h1>⬡ SMART PARKING</h1>
+      <p>REAL-TIME MONITORING // VIT VELLORE</p>
+    </div>
+    <div class="conn-badge offline" id="connBadge">
+      <div class="conn-dot"></div>
+      <span id="connText">OFFLINE</span>
+    </div>
+  </header>
+
+  <!-- Big Numbers -->
+  <div class="hero-row">
+    <div class="hero-card available">
+      <div class="hero-label">Slots Available</div>
+      <div class="hero-number" id="slotsLeft">—</div>
+      <div class="hero-sub">of <span id="totalSlots">—</span> total</div>
+    </div>
+    <div class="hero-card occupied">
+      <div class="hero-label">Slots Occupied</div>
+      <div class="hero-number" id="slotsOccupied">—</div>
+      <div class="hero-sub">vehicles parked</div>
+    </div>
+  </div>
+
+  <!-- Status Banner -->
+  <div class="status-banner OFFLINE" id="statusBanner">
+    <span class="status-icon" id="statusIcon">⚠</span>
+    <div>
+      <div class="status-text" id="statusText">Connecting to Arduino…</div>
+      <div class="status-event" id="lastEvent"></div>
+    </div>
+  </div>
+
+  <!-- Slot Grid -->
+  <div class="section-title">Individual Slots</div>
+  <div class="slot-grid" id="slotGrid"></div>
+
+  <!-- Occupancy Bar -->
+  <div class="progress-wrap">
+    <div class="progress-header">
+      <div class="section-title" style="margin:0">Occupancy</div>
+      <div class="progress-pct" id="pctText">0%</div>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- Activity Log -->
+  <div class="log-wrap">
+    <div class="log-header">Activity Log</div>
+    <div class="log-list" id="logList">
+      <div class="log-item">
+        <span class="log-time">--:--:--</span>
+        <span class="log-msg">Waiting for data…</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script>
+  const TOTAL_FALLBACK = 4;
+  let currentState = {};
+
+  // ── Build slot cards on first load ──
+  function buildSlots(total) {
+    const grid = document.getElementById('slotGrid');
+    grid.innerHTML = '';
+    for (let i = 1; i <= total; i++) {
+      grid.innerHTML += `
+        <div class="slot free" id="slot${i}">
+          <span class="slot-icon">🅿</span>
+          <div class="slot-num">SLOT ${String(i).padStart(2,'0')}</div>
+          <div class="slot-label">FREE</div>
+        </div>`;
+    }
+  }
+
+  // ── Update slot visuals ──
+  function updateSlots(occupied, total) {
+    for (let i = 1; i <= total; i++) {
+      const el   = document.getElementById('slot' + i);
+      if (!el) continue;
+      const isOcc = i <= occupied;
+      el.className   = 'slot ' + (isOcc ? 'occupied' : 'free');
+      el.querySelector('.slot-icon').textContent  = isOcc ? '🚗' : '🅿';
+      el.querySelector('.slot-label').textContent = isOcc ? 'TAKEN' : 'FREE';
+    }
+  }
+
+  // ── Bump animation ──
+  function bump(id) {
+    const el = document.getElementById(id);
+    el.classList.add('bump');
+    setTimeout(() => el.classList.remove('bump'), 200);
+  }
+
+  // ── Render state ──
+  function render(s) {
+    const total    = s.total_slots || TOTAL_FALLBACK;
+    const left     = s.slots_left  ?? total;
+    const occupied = total - left;
+    const pct      = Math.round((occupied / total) * 100);
+
+    // Build grid if total changed
+    if (!document.getElementById('slot1') || document.getElementById('slotGrid').children.length !== total) {
+      buildSlots(total);
+    }
+
+    // Numbers
+    const prevLeft = currentState.slots_left;
+    document.getElementById('slotsLeft').textContent     = left;
+    document.getElementById('slotsOccupied').textContent = occupied;
+    document.getElementById('totalSlots').textContent    = total;
+    if (prevLeft !== undefined && prevLeft !== left) {
+      bump('slotsLeft');
+      bump('slotsOccupied');
+    }
+
+    // Slots
+    updateSlots(occupied, total);
+
+    // Progress
+    document.getElementById('pctText').textContent     = pct + '%';
+    const fill = document.getElementById('progressFill');
+    fill.style.width = pct + '%';
+    fill.className   = 'progress-fill' + (pct >= 75 ? ' danger' : '');
+
+    // Status banner
+    const banner = document.getElementById('statusBanner');
+    const icons  = { OPEN: '✅', FULL: '🚫', OFFLINE: '⚠' };
+    const msgs   = { OPEN: 'Parking Open — Accepting Vehicles', FULL: 'Parking Full — No Space Available', OFFLINE: 'Arduino Offline — Reconnecting…' };
+    const status = s.status || 'OFFLINE';
+    banner.className = 'status-banner ' + status;
+    document.getElementById('statusIcon').textContent = icons[status]  || '⚠';
+    document.getElementById('statusText').textContent = msgs[status]   || status;
+    document.getElementById('lastEvent').textContent  = s.last_event || '';
+
+    // Connection badge
+    const badge    = document.getElementById('connBadge');
+    const connText = document.getElementById('connText');
+    if (s.connected) {
+      badge.className  = 'conn-badge online';
+      connText.textContent = 'COM5 LIVE';
+    } else {
+      badge.className  = 'conn-badge offline';
+      connText.textContent = 'OFFLINE';
+    }
+
+    // Log
+    if (s.log && s.log.length) {
+      const list = document.getElementById('logList');
+      list.innerHTML = s.log.map(e =>
+        `<div class="log-item"><span class="log-time">${e.time}</span><span class="log-msg">${e.msg}</span></div>`
+      ).join('');
+    }
+
+    currentState = s;
+  }
+
+  // ── SSE connection ──
+  function connect() {
+    const es = new EventSource('/stream');
+    es.addEventListener('state', e => {
+      try { render(JSON.parse(e.data)); } catch (_) {}
+    });
+    es.onerror = () => {
+      document.getElementById('connBadge').className  = 'conn-badge offline';
+      document.getElementById('connText').textContent = 'RECONNECTING';
+      setTimeout(connect, 3000);
+      es.close();
+    };
+  }
+
+  buildSlots(TOTAL_FALLBACK);
+  connect();
+</script>
+</body>
+</html>
