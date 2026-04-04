@@ -12,8 +12,9 @@ There are IR sensors at the entry and exit of the parking area. When a car passe
 - 2× IR sensors (entry & exit)
 - Servo motor (gate)
 - I2C LCD (16×2)
-- Red & Green LEDs
-- 4 parking slots
+- BreadBoard
+- Traffic Light LED 5V
+- Jumper wires
 
 ## How to run
 
